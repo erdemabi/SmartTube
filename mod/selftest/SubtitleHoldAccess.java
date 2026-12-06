@@ -1,0 +1,1 @@
+public class SubtitleHoldAccess { static long hold(String s){ try { java.lang.reflect.Method m=com.liskovsoft.smartyoutubetv2.common.exoplayer.other.SubtitleHold.class.getDeclaredMethod("holdMs",String.class); m.setAccessible(true); return (Long)m.invoke(null,s);} catch(Exception e){throw new RuntimeException(e);} } }

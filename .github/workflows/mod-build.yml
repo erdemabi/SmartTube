@@ -33,6 +33,10 @@ jobs:
           echo "storeFile=${{ github.workspace }}/mod/smarttube-mod.jks" >> keystore.properties
           chmod +x gradlew
 
+      - name: Self-test (unit tests, live Google Translate, real YouTube transcript)
+        continue-on-error: true
+        run: bash mod/selftest/run.sh
+
       - name: Build
         run: ./gradlew assembleStbetaRelease
 
@@ -41,6 +45,7 @@ jobs:
           mkdir -p out
           cp smarttubetv/build/outputs/apk/stbeta/release/*_armeabi-v7a.apk out/SmartTube-altyazi-armeabi-v7a.apk
           cp smarttubetv/build/outputs/apk/stbeta/release/*_universal.apk out/SmartTube-altyazi-universal.apk
+          cp mod/selftest/selftest.txt out/ || true
           ls -l out
 
       - name: Publish release (tag mod-latest)
@@ -48,6 +53,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete mod-latest -y --cleanup-tag -R "$GITHUB_REPOSITORY" || true
-          gh release create mod-latest out/*.apk -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          gh release create mod-latest out/* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "SmartTube altyazi mod" \
-            --notes "Short subtitle lines stay on screen long enough to read. Built from $GITHUB_SHA."
+            --notes "Auto-translated subs are rebuilt sentence by sentence from the transcript (Google Translate); short lines stay on screen long enough to read. Built from $GITHUB_SHA."

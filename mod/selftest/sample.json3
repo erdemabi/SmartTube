@@ -1,0 +1,10 @@
+{"wireMagic":"pb3","pens":[{}],"wsWinStyles":[{},{"mhModeHint":2,"juJustifCode":0,"sdScrollDir":3}],"wpWinPositions":[{},{"apPoint":6,"ahHorPos":20,"avVerPos":100,"rcRows":2,"ccCols":40}],
+"events":[{"tStartMs":0,"dDurationMs":120000,"id":1,"wpWinPosId":1,"wsWinStyleId":1},
+{"tStartMs":400,"dDurationMs":4800,"wWinId":1,"segs":[{"utf8":"So","acAsrConf":0},{"utf8":" today","tOffsetMs":300,"acAsrConf":0},{"utf8":" we're","tOffsetMs":700,"acAsrConf":0},{"utf8":" going","tOffsetMs":1000,"acAsrConf":0},{"utf8":" to","tOffsetMs":1200,"acAsrConf":0},{"utf8":" talk","tOffsetMs":1400,"acAsrConf":0},{"utf8":" about","tOffsetMs":1700,"acAsrConf":0}]},
+{"tStartMs":2500,"dDurationMs":2700,"wWinId":1,"aAppend":1,"segs":[{"utf8":"\n"}]},
+{"tStartMs":2500,"dDurationMs":5000,"wWinId":1,"segs":[{"utf8":"load","acAsrConf":0},{"utf8":" balancers.","tOffsetMs":300,"acAsrConf":0},{"utf8":" They","tOffsetMs":1100,"acAsrConf":0},{"utf8":" sit","tOffsetMs":1400,"acAsrConf":0},{"utf8":" in","tOffsetMs":1600,"acAsrConf":0},{"utf8":" front","tOffsetMs":1800,"acAsrConf":0}]},
+{"tStartMs":5200,"dDurationMs":2300,"wWinId":1,"aAppend":1,"segs":[{"utf8":"\n"}]},
+{"tStartMs":5200,"dDurationMs":4000,"wWinId":1,"segs":[{"utf8":"of","acAsrConf":0},{"utf8":" your","tOffsetMs":200,"acAsrConf":0},{"utf8":" servers,","tOffsetMs":400,"acAsrConf":0},{"utf8":" right?","tOffsetMs":900,"acAsrConf":0}]},
+{"tStartMs":9500,"dDurationMs":3000,"wWinId":1,"segs":[{"utf8":"[Music]"}]},
+{"tStartMs":13000,"dDurationMs":3000,"wWinId":1,"segs":[{"utf8":"Mr.","acAsrConf":0},{"utf8":" Smith","tOffsetMs":400},{"utf8":" agrees.","tOffsetMs":800}]}
+]}
