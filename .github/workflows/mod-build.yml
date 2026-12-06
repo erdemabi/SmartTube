@@ -1,0 +1,53 @@
+name: Build Altyazi Mod APK
+
+on:
+  push:
+    branches: [ "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Mark version and configure signing
+        run: |
+          sed -i "s/versionName \"\(.*\)\"/versionName \"\1-altyazi\"/" smarttubetv/build.gradle
+          echo "storePassword=smarttubemod" > keystore.properties
+          echo "keyAlias=smarttubemod" >> keystore.properties
+          echo "keyPassword=smarttubemod" >> keystore.properties
+          echo "storeFile=${{ github.workspace }}/mod/smarttube-mod.jks" >> keystore.properties
+          chmod +x gradlew
+
+      - name: Build
+        run: ./gradlew assembleStbetaRelease
+
+      - name: Collect APKs
+        run: |
+          mkdir -p out
+          cp smarttubetv/build/outputs/apk/stbeta/release/*_armeabi-v7a.apk out/SmartTube-altyazi-armeabi-v7a.apk
+          cp smarttubetv/build/outputs/apk/stbeta/release/*_universal.apk out/SmartTube-altyazi-universal.apk
+          ls -l out
+
+      - name: Publish release (tag mod-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete mod-latest -y --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create mod-latest out/*.apk -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "SmartTube altyazi mod" \
+            --notes "Short subtitle lines stay on screen long enough to read. Built from $GITHUB_SHA."

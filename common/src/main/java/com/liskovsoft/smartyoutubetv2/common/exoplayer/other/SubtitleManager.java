@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Build.VERSION;
+import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.accessibility.CaptioningManager;
@@ -69,16 +70,59 @@ public class SubtitleManager implements TextOutput, OnDataChange {
         configureSubtitleView();
     }
 
+    // MOD: keep short (e.g. auto-translated) subs on screen long enough to read
+    private final SubtitleHold mHold = new SubtitleHold();
+    private final Runnable mHoldExpire = this::onHoldExpire;
+
     @Override
     public void onCues(List<Cue> cues) {
         if (mSubtitleView != null) {
-            mSubtitleView.setCues(forceCenterAlignment(cues));
+            List<String> texts = new ArrayList<>();
+            for (Cue cue : forceCenterAlignment(cues)) {
+                if (cue.text != null) {
+                    texts.add(cue.text.toString());
+                }
+            }
+            renderHeld(mHold.update(texts, SystemClock.uptimeMillis()));
+        }
+    }
+
+    private void onHoldExpire() {
+        if (mSubtitleView != null) {
+            renderHeld(mHold.expire(SystemClock.uptimeMillis()));
+        }
+    }
+
+    private void renderHeld(List<String> lines) {
+        mSubtitleView.removeCallbacks(mHoldExpire);
+
+        List<Cue> result = new ArrayList<>();
+        if (!lines.isEmpty()) {
+            StringBuilder text = new StringBuilder();
+            for (String line : lines) {
+                if (text.length() > 0) {
+                    text.append("\n");
+                }
+                text.append(line);
+            }
+            result.add(new Cue(text.toString())); // sub centered by default
+        }
+        mSubtitleView.setCues(result);
+
+        long next = mHold.nextExpiry();
+        if (next != -1) {
+            mSubtitleView.postDelayed(mHoldExpire, Math.max(0, next - SystemClock.uptimeMillis()));
         }
     }
 
     public void show(boolean show) {
         if (mSubtitleView != null) {
             mSubtitleView.setVisibility(show ? View.VISIBLE : View.GONE);
+            if (!show) {
+                mHold.clear();
+                mSubtitleView.removeCallbacks(mHoldExpire);
+                mSubtitleView.setCues(new ArrayList<>());
+            }
         }
     }
 
