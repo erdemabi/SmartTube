@@ -16,7 +16,10 @@ public class EngineTest {
     ok(tm.invoke(null,3723456L).equals("01:02:03.456"), "vtt time format");
     String vtt = TranscriptSubs.build(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("sample.json3")),"UTF-8"), "tr",
         (lines, l) -> { List<String> r=new ArrayList<>(); for(String s:lines) r.add(s.replace("<","<b>")); return r; });
-    ok(vtt.contains("\n[Music]\n"), "[Music] standalone");
+    ok(!vtt.contains("[") && !vtt.contains("Music"), "[Music] note removed");
+    Method sn = TranscriptSubs.class.getDeclaredMethod("stripNotes", String.class); sn.setAccessible(true);
+    ok(sn.invoke(null,"(gülüyor) Evet [Alkış] tamam").equals("Evet tamam"), "notes stripped inside text");
+    ok(sn.invoke(null,"[Music playing]").equals(""), "multi-word note removed");
     ok(!vtt.contains("<b>"), "no raw tags");
     // cues must not overlap and be ordered
     long prevEnd=-1; boolean ordered=true;

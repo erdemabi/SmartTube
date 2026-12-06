@@ -80,7 +80,7 @@ public class SubtitleManager implements TextOutput, OnDataChange {
             List<String> texts = new ArrayList<>();
             for (Cue cue : forceCenterAlignment(cues)) {
                 if (cue.text != null) {
-                    texts.add(cue.text.toString());
+                    texts.add(TranscriptSubs.stripNotes(cue.text.toString())); // MOD: no [Music], (laughs) etc.
                 }
             }
             renderHeld(mHold.update(texts, SystemClock.uptimeMillis()));

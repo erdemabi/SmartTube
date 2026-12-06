@@ -197,10 +197,11 @@ public final class TranscriptSubs {
         for (int i = 0; i < tokens.size(); i++) {
             Token t = tokens.get(i);
             boolean tag = isTag(t.text);
-            if (tag && !cur.isEmpty()) {
-                // [Music], [Applause] etc. stand alone
-                result.add(toSentence(cur));
+            if (tag) {
+                // [Music], [Applause] etc. are dropped and end the current sentence
+                addSentence(result, cur);
                 cur = new ArrayList<>();
+                continue;
             }
             cur.add(t);
 
@@ -208,7 +209,6 @@ public final class TranscriptSubs {
             long gap = next == null ? Long.MAX_VALUE : next.start - t.end;
 
             boolean end = next == null
-                    || tag
                     || isTag(next.text)
                     || endsSentence(t.text)
                     || gap >= MAX_GAP_MS
@@ -217,15 +217,15 @@ public final class TranscriptSubs {
             if (!end && length(cur) >= maxChars) {
                 int k = lastClause(cur);
                 if (k >= 0) {
-                    result.add(toSentence(cur.subList(0, k + 1)));
+                    addSentence(result, cur.subList(0, k + 1));
                     cur = new ArrayList<>(cur.subList(k + 1, cur.size()));
                 } else {
                     end = true;
                 }
             }
 
-            if (end && !cur.isEmpty()) {
-                result.add(toSentence(cur));
+            if (end) {
+                addSentence(result, cur);
                 cur = new ArrayList<>();
             }
         }
@@ -281,6 +281,23 @@ public final class TranscriptSubs {
         return len;
     }
 
+    /** Adds the tokens as a sentence, without bracketed notes; nothing is added if no text is left. */
+    private static void addSentence(List<Sentence> result, List<Token> cur) {
+        if (cur.isEmpty()) {
+            return;
+        }
+        Sentence s = toSentence(cur);
+        String text = stripNotes(s.text);
+        if (!text.isEmpty()) {
+            result.add(new Sentence(text, s.start, s.end));
+        }
+    }
+
+    /** Removes notes like [Music], [Applause], (laughs). */
+    static String stripNotes(String text) {
+        return text.replaceAll("\\[[^\\]]*\\]|\\([^)]*\\)|[\\[\\]()]", " ").replaceAll("\\s+", " ").trim();
+    }
+
     private static Sentence toSentence(List<Token> cur) {
         StringBuilder sb = new StringBuilder();
         for (Token t : cur) {
@@ -331,7 +348,7 @@ public final class TranscriptSubs {
         if (text == null) {
             return "";
         }
-        return text.replace("-->", "->")
+        return stripNotes(text).replace("-->", "->")
                 .replace("&", "&amp;")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
