@@ -298,11 +298,22 @@ public final class TranscriptSubs {
             "music", "musik", "müzik", "muzik", "instrumental", "enstrümantal", "playing", "plays", "çalıyor", "çalar",
             "singing", "sings", "sing", "song", "şarkı", "şarkılar", "söylüyor", "söyler", "söyleme", "söylemek", "söylüyorlar",
             "applause", "alkış", "alkışlar", "alkışlıyor", "cheering", "cheers", "tezahürat", "laughter", "laughs",
-            "laughing", "kahkaha", "kahkahalar", "gülüşmeler", "gülüyor", "and", "ve"));
+            "laughing", "kahkaha", "kahkahalar", "gülüşmeler", "gülüyor", "and", "ve",
+            "silence", "sessizlik", "noise", "gürültü", "inaudible", "anlaşılmıyor", "anlaşılmaz", "indistinct",
+            "sighs", "iç", "çeker", "geçirir", "breathing", "nefes", "screams", "screaming", "çığlık", "çığlıklar",
+            "bağırıyor", "bağırış", "whistling", "ıslık", "crowd", "kalabalık", "seyirci", "audience", "dinleyiciler",
+            "drums", "davul", "guitar", "gitar", "piano", "piyano", "upbeat", "hareketli", "soft", "yumuşak",
+            "dramatic", "dramatik", "background", "arka", "plan", "plandaki", "intro", "outro", "sound", "ses", "sesi",
+            "sesler", "effects", "efekt", "efektleri", "chuckles", "kıkırdar", "coughs", "öksürür", "öksürük"));
 
     /** Removes notes like [Music], (laughs), ♪, and lines that only say "Music", "şarkı söylüyor" etc. */
     static String stripNotes(String text) {
-        String s = text.replaceAll("\\[[^\\]]*\\]|\\([^)]*\\)|[\\[\\]()♪♫♬♩🎵🎶]", " ").replaceAll("\\s+", " ").trim();
+        String s = text
+                .replaceAll("\\[[^\\]]*\\]|\\([^)]*\\)|\\{[^}]*\\}|\\*[^*]*\\*", " ")   // [Music] (laughs) {sfx} *sighs*
+                .replaceAll("[\\[\\](){}*♪♫♬♩🎵🎶]|>>+|&gt;&gt;", " ")                        // leftover marks, >> speaker change
+                .replaceAll("(^|[\\s-])\\p{Lu}[\\p{Lu}0-9 .'’-]{1,30}:(?=\\s|$)", " ")           // AHMET: / NARRATOR:
+                .replaceAll("^\\s*-\\s+", "")
+                .replaceAll("\\s+", " ").trim();
         if (s.isEmpty()) {
             return s;
         }

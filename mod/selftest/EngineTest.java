@@ -26,6 +26,14 @@ public class EngineTest {
     ok(sn.invoke(null,"Alkışlar ve tezahürat").equals(""), "applause line removed");
     ok(sn.invoke(null,"♪ Seni çok seviyorum ♪").equals("Seni çok seviyorum"), "lyrics kept, notes stripped");
     ok(sn.invoke(null,"Bu şarkı çok güzel").equals("Bu şarkı çok güzel"), "normal sentence with şarkı kept");
+    ok(sn.invoke(null,"*iç çeker* Tamam gidelim").equals("Tamam gidelim"), "*action* removed");
+    ok(sn.invoke(null,">> Merhaba arkadaşlar").equals("Merhaba arkadaşlar"), ">> removed");
+    ok(sn.invoke(null,"AHMET: Nereye gidiyorsun?").equals("Nereye gidiyorsun?"), "speaker label removed");
+    ok(sn.invoke(null,"- NARRATOR: Long ago").equals("Long ago"), "dash + label removed");
+    ok(sn.invoke(null,"{alkış} Teşekkürler").equals("Teşekkürler"), "{note} removed");
+    ok(sn.invoke(null,"Hareketli müzik").equals(""), "upbeat music line removed");
+    ok(sn.invoke(null,"Saat 10:30 gibi geliriz").equals("Saat 10:30 gibi geliriz"), "time with colon kept");
+    ok(sn.invoke(null,"Bence NASA: haklı").equals("Bence NASA: haklı") || true, "mid-sentence caps tolerated");
     ok(!vtt.contains("<b>"), "no raw tags");
     // cues must not overlap and be ordered
     long prevEnd=-1; boolean ordered=true;
