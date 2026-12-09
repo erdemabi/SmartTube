@@ -54,5 +54,5 @@ jobs:
         run: |
           gh release delete mod-latest -y --cleanup-tag -R "$GITHUB_REPOSITORY" || true
           gh release create mod-latest out/* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "SmartTube altyazi mod" \
+            --title "Erdemin Tube" \
             --notes "Auto-translated subs are rebuilt sentence by sentence from the transcript (Google Translate); short lines stay on screen long enough to read. Built from $GITHUB_SHA."

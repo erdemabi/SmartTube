@@ -8,8 +8,7 @@ import java.util.List;
  * MOD: keeps every subtitle line on screen long enough to be read.<br/>
  * Auto-translated YouTube subs often arrive in very short cues, so a line may disappear
  * before it can be read. Here a line that the player removes stays visible until its
- * minimum reading time has passed. If a new line arrives meanwhile, the old one stays
- * above it (max {@link #MAX_LINES} lines), like YouTube's own roll-up captions.<br/>
+ * minimum reading time has passed, or until the next line arrives (which replaces it, no stacking).<br/>
  * Pure Java (no Android classes) so it can be unit tested on a plain JVM.
  */
 public final class SubtitleHold {
@@ -72,10 +71,9 @@ public final class SubtitleHold {
                 existing.active = true;
                 continue;
             }
-            // A growing/repeated line replaces the old copy instead of stacking duplicates
+            // A new line replaces held (already finished) lines: no stacking, the old one leaves at once
             for (Iterator<Line> it = mLines.iterator(); it.hasNext(); ) {
-                Line old = it.next();
-                if (!old.active && (s.contains(old.text) || old.text.contains(s))) {
+                if (!it.next().active) {
                     it.remove();
                 }
             }

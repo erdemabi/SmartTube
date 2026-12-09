@@ -16,9 +16,9 @@ public class HoldTest {
     // 2) new line arrives before old one read -> stacked, old on top
     h=new SubtitleHold();
     h.update(L("Birinci cümle."),0); h.update(L(),200);
-    eq(h.update(L("İkinci cümle burada."),400), L("Birinci cümle.","İkinci cümle burada."), "stacked");
+    eq(h.update(L("İkinci cümle burada."),400), L("İkinci cümle burada."), "new line replaces held one (no stacking)");
     // 3) max 2 lines
-    eq(h.update(L("Üçüncü."),600), L("İkinci cümle burada.","Üçüncü."), "max 2 lines, oldest dropped");
+    h.update(L(),500); eq(h.update(L("Üçüncü."),600), L("Üçüncü."), "next line replaces again");
     // 4) long-lasting normal sub: not removed while player still shows it
     h=new SubtitleHold();
     h.update(L("Uzun süren normal altyazı"),0);
