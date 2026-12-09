@@ -20,6 +20,12 @@ public class EngineTest {
     Method sn = TranscriptSubs.class.getDeclaredMethod("stripNotes", String.class); sn.setAccessible(true);
     ok(sn.invoke(null,"(gülüyor) Evet [Alkış] tamam").equals("Evet tamam"), "notes stripped inside text");
     ok(sn.invoke(null,"[Music playing]").equals(""), "multi-word note removed");
+    ok(sn.invoke(null,"Müzik").equals(""), "bare Müzik removed");
+    ok(sn.invoke(null,"♪ şarkı söylüyor ♪").equals(""), "şarkı söylüyor removed");
+    ok(sn.invoke(null,"MUSIC").equals(""), "MUSIC removed");
+    ok(sn.invoke(null,"Alkışlar ve tezahürat").equals(""), "applause line removed");
+    ok(sn.invoke(null,"♪ Seni çok seviyorum ♪").equals("Seni çok seviyorum"), "lyrics kept, notes stripped");
+    ok(sn.invoke(null,"Bu şarkı çok güzel").equals("Bu şarkı çok güzel"), "normal sentence with şarkı kept");
     ok(!vtt.contains("<b>"), "no raw tags");
     // cues must not overlap and be ordered
     long prevEnd=-1; boolean ordered=true;

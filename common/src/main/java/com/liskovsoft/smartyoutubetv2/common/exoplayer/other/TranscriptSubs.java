@@ -293,9 +293,29 @@ public final class TranscriptSubs {
         }
     }
 
-    /** Removes notes like [Music], [Applause], (laughs). */
+    /** Words that only describe sound (music, singing, applause...). A line made only of these is dropped. */
+    private static final java.util.Set<String> NOTE_WORDS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "music", "musik", "müzik", "muzik", "instrumental", "enstrümantal", "playing", "plays", "çalıyor", "çalar",
+            "singing", "sings", "sing", "song", "şarkı", "şarkılar", "söylüyor", "söyler", "söyleme", "söylemek", "söylüyorlar",
+            "applause", "alkış", "alkışlar", "alkışlıyor", "cheering", "cheers", "tezahürat", "laughter", "laughs",
+            "laughing", "kahkaha", "kahkahalar", "gülüşmeler", "gülüyor", "and", "ve"));
+
+    /** Removes notes like [Music], (laughs), ♪, and lines that only say "Music", "şarkı söylüyor" etc. */
     static String stripNotes(String text) {
-        return text.replaceAll("\\[[^\\]]*\\]|\\([^)]*\\)|[\\[\\]()]", " ").replaceAll("\\s+", " ").trim();
+        String s = text.replaceAll("\\[[^\\]]*\\]|\\([^)]*\\)|[\\[\\]()♪♫♬♩🎵🎶]", " ").replaceAll("\\s+", " ").trim();
+        if (s.isEmpty()) {
+            return s;
+        }
+        String plain = s.toLowerCase(new Locale("tr")).replaceAll("[^\\p{L}\\s]", " ").trim();
+        if (plain.isEmpty()) {
+            return ""; // only punctuation left
+        }
+        for (String word : plain.split("\\s+")) {
+            if (!NOTE_WORDS.contains(word) && !NOTE_WORDS.contains(word.replace('ı', 'i'))) {
+                return s;
+            }
+        }
+        return "";
     }
 
     private static Sentence toSentence(List<Token> cur) {
