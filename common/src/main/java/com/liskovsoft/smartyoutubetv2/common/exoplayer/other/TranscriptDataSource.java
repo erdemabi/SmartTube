@@ -10,10 +10,16 @@ import com.google.android.exoplayer2.upstream.TransferListener;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /**
  * MOD: serves YouTube auto-translated subtitles (timedtext URLs with "tlang") from
@@ -30,6 +36,10 @@ public final class TranscriptDataSource implements DataSource {
             return size() > CACHE_SIZE;
         }
     };
+    // Translations run here, not on the player's loader thread: the player may cancel and retry
+    // a slow subtitle load, and a retry must join the running job instead of starting over.
+    private static final ExecutorService sWorker = Executors.newFixedThreadPool(2);
+    private static final Map<String, Future<byte[]>> sPending = new HashMap<>();
 
     public static final class Factory implements DataSource.Factory {
         private final DataSource.Factory mUpstream;
@@ -66,7 +76,8 @@ public final class TranscriptDataSource implements DataSource {
     public long open(DataSpec dataSpec) throws IOException {
         Uri uri = dataSpec.uri;
         String targetLang = getTargetLang(uri);
-        byte[] vtt = targetLang != null ? getTranslatedVtt(uri, targetLang) : null;
+        mDelegated = false;
+        byte[] vtt = targetLang != null ? getTranslatedVtt(uri, targetLang) : null; // may throw InterruptedIOException (load canceled)
 
         if (vtt == null) {
             mDelegated = true;
@@ -131,27 +142,45 @@ public final class TranscriptDataSource implements DataSource {
     }
 
     @Nullable
-    private byte[] getTranslatedVtt(Uri uri, String targetLang) {
-        String key = uri.getQueryParameter("v") + "|" + uri.getQueryParameter("lang") + "|"
+    private byte[] getTranslatedVtt(Uri uri, String targetLang) throws InterruptedIOException {
+        final String key = uri.getQueryParameter("v") + "|" + uri.getQueryParameter("lang") + "|"
                 + uri.getQueryParameter("kind") + "|" + targetLang;
+        Future<byte[]> job;
         synchronized (sCache) {
             byte[] cached = sCache.get(key);
             if (cached != null) {
                 return cached;
             }
+            job = sPending.get(key);
+            if (job == null) {
+                final Uri source = buildTranscriptUri(uri);
+                final DataSource.Factory factory = mUpstreamFactory;
+                job = sWorker.submit(() -> {
+                    long start = System.currentTimeMillis();
+                    String json3 = download(factory, source);
+                    byte[] vtt = TranscriptSubs.build(json3, targetLang, GoogleTranslator.INSTANCE).getBytes("UTF-8");
+                    synchronized (sCache) {
+                        sCache.put(key, vtt);
+                        sPending.remove(key);
+                    }
+                    Log.d(TAG, "Translated subs ready in " + (System.currentTimeMillis() - start) + " ms");
+                    return vtt;
+                });
+                sPending.put(key, job);
+            }
         }
 
         try {
-            long start = System.currentTimeMillis();
-            String json3 = download(buildTranscriptUri(uri));
-            byte[] vtt = TranscriptSubs.build(json3, targetLang, GoogleTranslator.INSTANCE).getBytes("UTF-8");
+            return job.get();
+        } catch (InterruptedException e) {
+            // The player canceled this load; the job keeps running for the next attempt
+            Thread.currentThread().interrupt();
+            throw new InterruptedIOException("Subtitle load canceled");
+        } catch (ExecutionException e) {
             synchronized (sCache) {
-                sCache.put(key, vtt);
+                sPending.remove(key);
             }
-            Log.d(TAG, "Translated subs ready in " + (System.currentTimeMillis() - start) + " ms");
-            return vtt;
-        } catch (Throwable e) {
-            Log.e(TAG, "Falling back to YouTube translation: " + e);
+            Log.e(TAG, "Falling back to YouTube translation: " + e.getCause());
             return null;
         }
     }
@@ -171,8 +200,8 @@ public final class TranscriptDataSource implements DataSource {
         return builder.build();
     }
 
-    private String download(Uri uri) throws IOException {
-        DataSource source = mUpstreamFactory.createDataSource();
+    private static String download(DataSource.Factory factory, Uri uri) throws IOException {
+        DataSource source = factory.createDataSource();
         try {
             source.open(new DataSpec(uri));
             ByteArrayOutputStream bos = new ByteArrayOutputStream();

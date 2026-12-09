@@ -22,8 +22,8 @@ public final class GoogleTranslator implements TranscriptSubs.Translator {
     public static final GoogleTranslator INSTANCE = new GoogleTranslator();
 
     private static final String ENDPOINT = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&dt=t&tl=";
-    private static final int BATCH_CHARS = 3_500;
-    private static final int THREADS = 4;
+    private static final int BATCH_CHARS = 4_500;
+    private static final int THREADS = 8;
     private static final int TIMEOUT_MS = 15_000;
 
     @Override
